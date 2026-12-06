@@ -148,10 +148,32 @@
     var timer = null;
     var searching = false;
 
+    // First stop = the visitor's own region (2026-12-07). The list runs East -> West from the South Pole, so index 0
+    // greeted every visitor with "South Pole". The UTC offset gives an approximate longitude (15 deg per hour): start
+    // at the nearest country stop and keep the East -> West order from there. Pinned cities still come first.
+    // The IANA zone name usually is a city (Asia/Dubai, Europe/London): try it first.
+    function startIdx(list) {
+      if (pins.length) return 0;
+      var tzCity = "";
+      try { tzCity = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").split("/").pop().replace(/_/g, " ").toLowerCase(); } catch (e) {}
+      // Zones named after a country or an old spelling, not a listed city.
+      tzCity = { qatar: "doha", bahrain: "manama", kuwait: "kuwait city", saigon: "ho chi minh city", kiev: "kyiv", calcutta: "kolkata" }[tzCity] || tzCity;
+      for (var j = 0; tzCity && j < list.length; j++) if (String(list[j].city).toLowerCase() === tzCity) return j;
+      var lon = -new Date().getTimezoneOffset() / 4, best = 0, bd = 1e9;
+      for (var i = 0; i < list.length; i++) {
+        if (!list[i].cc || list[i].lon == null) continue;
+        var d = Math.abs(list[i].lon - lon);
+        if (d > 180) d = 360 - d;
+        if (d < bd) { bd = d; best = i; }
+      }
+      return best;
+    }
+
     function setStops(list) {
       stops = list.slice();
-      idx = 0;
-      if (!timer && stops.length) tick();
+      idx = startIdx(stops);
+      clearTimeout(timer); timer = null;
+      if (stops.length) tick();
     }
 
     function render(stop) {
@@ -181,12 +203,15 @@
       wrap.classList.add("show");
     }
 
+    // Only stops with a temperature are shown. With none yet (Worker upstream rate-limited, the direct fetch still
+    // running) the widget stays hidden instead of showing a bare city name; apply() restarts the rotation when data lands.
     function tick() {
-      if (!stops.length) return;
-      render(stops[idx % stops.length]);
-      idx++;
-      clearTimeout(timer);
-      timer = setTimeout(tick, HOLD);
+      clearTimeout(timer); timer = null;
+      for (var n = 0; n < stops.length; n++) {
+        var s = stops[idx % stops.length];
+        idx++;
+        if (s.T != null) { render(s); timer = setTimeout(tick, HOLD); return; }
+      }
     }
 
     function stopTimer() { clearTimeout(timer); timer = null; }

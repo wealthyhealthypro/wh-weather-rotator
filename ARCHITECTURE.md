@@ -209,3 +209,7 @@ network errors, and that the widget actually renders data. The historical failur
 widget's width squeezing a header brand (`min-width:0` + `flex-shrink:0` nav) into the nav — hosts
 must allow the header to **wrap** (and give the brand `flex:0 0 auto`).
 
+
+## Start city + no-data hiding (2026-12-07)
+
+The stop list runs East → West from the South Pole, and the widget used to start at index 0, so every visitor first saw "South Pole" (often with no temperature while the direct Open-Meteo fallback was still loading). Now `startIdx()` in `src/weather-client.js` picks the visitor's own city: the last part of the IANA zone name (`Asia/Dubai` → Dubai; aliases for zones named after a country or an old spelling: Qatar → Doha, Bahrain → Manama, Kuwait → Kuwait City, Saigon, Kiev, Calcutta), else the country stop nearest the longitude implied by the UTC offset (15° per hour); pinned cities still come first. `tick()` shows only stops with a temperature, and the widget stays hidden until one has data. Verified with mocked payloads in Chromium / Firefox / WebKit (Dubai, Doha, Kuwait City, London, New York, Karachi, Tokyo; an all-null payload + Open-Meteo 429 → nothing rendered). Also ported `refreshWeatherIfStale()` (the cron entry added in wh-macro on 2026-12-01) so `npm run sync:weather` there no longer deletes it. Consumers pick the widget up when wh-macro is synced and deployed.

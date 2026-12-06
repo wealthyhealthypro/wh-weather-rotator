@@ -231,6 +231,16 @@ export function refreshWeather(): Promise<string> {
   return inflight;
 }
 
+// Cron entry (2026-12-01): rebuild only when the shared copy is stale. The cron used to call refreshWeather() directly, so
+// every 20-min tick rebuilt (≈ 22–25 Open-Meteo calls) even with a fresh copy in the Cache API — 72 builds a day instead of
+// ≈ 36 — despite the "self-gating" comment. Returns null when nothing was due.
+export async function refreshWeatherIfStale(): Promise<string | null> {
+  await loadShared();
+  const c = weatherCache();
+  if (c && c.fresh) return null;
+  return refreshWeather();
+}
+
 // Awaiting accessor (cron): fresh cache, else rebuild; on failure falls back to
 // last-good, or an empty payload so the widget simply stays hidden.
 export async function getWeather(): Promise<string> {

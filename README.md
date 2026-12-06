@@ -96,3 +96,7 @@ or copy `src/weather.ts` + `src/weather-cities.ts` + `src/weather-client.js` int
 - **Flags**: circle-flags, **MIT**.
 
 See [`NOTICE`](NOTICE) for the full attribution list.
+
+### 2026-12-07
+
+The widget starts at the visitor's own city (time-zone name, else nearest longitude) instead of the South Pole, and shows only stops with a temperature. `refreshWeatherIfStale()` added to `src/weather.ts` (was only in wh-macro's copy). Details: ARCHITECTURE.md "Start city + no-data hiding".
