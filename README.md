@@ -2,7 +2,7 @@
 
 A small, self-contained **weather + air-quality rotator** for website headers: a curated
 world-city dataset, a Cloudflare-Worker data engine, and a drop-in Shadow-DOM widget that
-cycles cities **East → West**, showing a country flag, a green 🌲 on nature/rainforest stops,
+(since 2026-12-07) shows the weather of **one place — the visitor's, as found by the header clock** (until then it cycled cities **East → West**), showing a country flag, a green 🌲 on nature/rainforest stops,
 a weather icon, the temperature, humidity and a colour-coded US-AQI pill.
 
 It powers the header rotator on the WealthyHealthy.Pro family of sites
@@ -100,3 +100,9 @@ See [`NOTICE`](NOTICE) for the full attribution list.
 ### 2026-12-07
 
 The widget starts at the visitor's own city (time-zone name, else nearest longitude) instead of the South Pole, and shows only stops with a temperature. `refreshWeatherIfStale()` added to `src/weather.ts` (was only in wh-macro's copy). Details: ARCHITECTURE.md "Start city + no-data hiding".
+
+### 2026-12-07 (later) — one place, no rotation
+
+The header weather no longer rotates through ~254 world cities. It shows **one place: the same place as the header clock** — the visitor's own location when they allowed geolocation (the strip's existing check), otherwise Dubai. The shared strip script publishes that place as `window.WH_LOC` + a `wh:loc` event (`publish()` in `strip.ts` / `strip.js`), and the widget follows it. The **flag now sits only with the weather**: `stripHtml(extra)` drops the clock's flag when a weather host is passed (bitcoin, macro, deals, socials), so a header carries one flag; headers without weather (jobs, blog, fit, property) keep the flag on the clock. The **search icon stays**: city search (`/api/geocode`) shows that city's weather + flag for the current page view, and "↺ My location" in the results goes back; nothing is stored between visits (the old `wh-wx-pins` key is removed). Data: Open-Meteo straight from the visitor's browser (their own IP quota), falling back to the Worker's `/api/point`; cached 20 min per place in sessionStorage, refreshed every 30 min while visible; hidden until a temperature is known. The Worker's `/api/weather` batch payload (and its cron refresh) is unchanged — the jobs site's per-listing weather still reads it.
+
+The dataset (`data/cities.json`) and the engine (`src/weather.ts`) still feed the wh-macro `/api/weather` payload used by the jobs site. Details: ARCHITECTURE.md "Single-place header weather".
